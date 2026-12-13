@@ -1,40 +1,59 @@
 
 import random
+from flask import Flask, render_template, request, jsonify
 
-def get_choices():
-    player_choice = input("Enter a choice (rock, paper, scissors): ")
-    options = ["rock", "paper", "scissors"]
-    computer_choice = random.choice(options)
-    choices = {"player": player_choice, "computer": computer_choice}
-    return choices
+app = Flask(__name__)
 
 def check_win(player, computer):
-    print(f"You chose {player}, computer chose {computer}")
     if player == computer:
-        return "It's a tie!"
-    
+        return "draw", "It's a tie!"
+
     elif player == "rock":
         if computer == "scissors":
-            return "Rock smashes scissors! You win!"
+            return "win", "Rock smashes scissors! You win!"
         else:
-            return "Paper covers rock! You lose."
-            
+            return "lose", "Paper covers rock! You lose."
+
     elif player == "paper":
         if computer == "rock":
-            return "Paper covers rock! You win!"
+            return "win", "Paper covers rock! You win!"
         else:
-            return "Scissors cuts paper! You lose."
-            
+            return "lose", "Scissors cuts paper! You lose."
+
     elif player == "scissors":
         if computer == "paper":
-            return "Scissors cuts paper! You win!"
+            return "win", "Scissors cuts paper! You win!"
         else:
-            return "Rock smashes scissors! You lose."
-
-choices = get_choices()
-result = check_win(choices["player"], choices["computer"])
-print(result)
+            return "lose", "Rock smashes scissors! You lose!"
 
 
+@app.route("/")
+def home():
+    return render_template("index.html")
 
 
+@app.route("/play", methods=["POST"])
+def play():
+    data = request.get_json()
+
+    player = data.get("choice", "").lower()
+
+    options = ["rock", "paper", "scissors"]
+    if player not in options:
+        return jsonify({"error": "Invalid choice"}), 400
+
+    computer = random.choice(options)
+
+    result, message = check_win(player, computer)
+
+    return jsonify({
+        "player": player,
+        "computer": computer,
+        "result": result,
+        "message": message
+    })
+
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
